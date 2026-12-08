@@ -4,7 +4,7 @@ import type { WhereScalar } from './scalar';
  * Column assignments for `UPDATE ... SET`: column name mapped to a scalar literal.
  *
  * Column order follows `Object.keys` insertion order of the object passed to
- * {@link AthenaQueryBuilder.set}.
+ * {@link athena-query-builder.AthenaQueryBuilder.set}.
  *
  * @example
  * ```ts

@@ -17,6 +17,8 @@ describe('internal statement renderers', () => {
   });
 
   test('should reject INSERT rows when the first row is missing', () => {
+    // InsertRow does not include a missing row.
+    // undefined is passed to lock the runtime rejection.
     const rows = [undefined as unknown as InsertRow];
 
     expect(() => renderInsertSql({ table: 'example_table', rows })).toThrow(

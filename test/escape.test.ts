@@ -84,6 +84,7 @@ describe('FormatScalar', () => {
 
   test('should reject a non-string typed literal value and an unknown kind', () => {
     // The public type forbids these shapes. `unknown` is how a JavaScript caller still reaches the checks.
+    // They are passed to lock runtime rejection.
     const badValue = { kind: 'date', value: 1 } as unknown as SqlTypedLiteral;
     const badKind = { kind: 'interval', value: '1' } as unknown as SqlTypedLiteral;
 

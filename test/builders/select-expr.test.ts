@@ -136,12 +136,23 @@ WHERE created_on = '2024-01-15' AND created_at >= TIMESTAMP '2024-01-15 00:00:00
     expect(() => base.select([{ expr: { kind: 'case', when: [] } }]).toSql()).toThrow(
       'CASE requires at least one WHEN',
     );
-    // These casts stand in for JavaScript callers, which the public unions cannot express.
     expect(() => base.select([{
-      expr: { kind: 'dateTrunc', unit: 'century' as DateTruncUnit, column: 'created_at' },
+      expr: {
+        kind: 'dateTrunc',
+        // DateTruncUnit does not include century.
+        // The value is passed to lock the runtime rejection.
+        unit: 'century' as DateTruncUnit,
+        column: 'created_at',
+      },
     }]).toSql()).toThrow('Invalid DATE_TRUNC unit');
     expect(() => base.select([{
-      expr: { kind: 'cast', column: 'example_amount', type: 'varchar(10)' as CastType },
+      expr: {
+        kind: 'cast',
+        column: 'example_amount',
+        // CastType does not include a parameterized varchar.
+        // The value is passed to lock the runtime rejection.
+        type: 'varchar(10)' as CastType,
+      },
     }]).toSql()).toThrow('Invalid CAST type');
     expect(() => base.select([{
       expr: {
@@ -161,6 +172,8 @@ WHERE created_on = '2024-01-15' AND created_at >= TIMESTAMP '2024-01-15 00:00:00
       expr: {
         kind: 'cast',
         column: 'example_amount',
+        // CastType does not include an integer name with precision and scale.
+        // The value is passed to lock the runtime rejection.
         type: { name: 'integer', precision: 10, scale: 2 } as unknown as CastType,
       },
     }]).toSql()).toThrow('Invalid CAST type');
@@ -187,14 +200,22 @@ WHERE created_on = '2024-01-15' AND created_at >= TIMESTAMP '2024-01-15 00:00:00
     expect(() => base.select([{
       expr: {
         kind: 'case',
-        when: [{ column: 'status', op: 'LIKE' as CaseCompareOp, value: 'a', then: 'b' }],
+        when: [{
+          column: 'status',
+          // CaseCompareOp does not include LIKE.
+          // The value is passed to lock the runtime rejection.
+          op: 'LIKE' as CaseCompareOp,
+          value: 'a',
+          then: 'b',
+        }],
       },
     }]).toSql()).toThrow('Invalid comparison operator');
     expect(() => base.select([{ expr: { kind: 'lower', column: 'bad-name' } }]).toSql()).toThrow(
       'Invalid SQL identifier',
     );
-    // Stand-in for a JavaScript caller that supplies a kind outside the union.
     expect(() => base.select([{
+      // SelectExpr does not include a window kind.
+      // The value is passed to lock the runtime rejection.
       expr: { kind: 'window' } as unknown as SelectExpr,
     }]).toSql()).toThrow('Invalid SELECT expression kind');
   });

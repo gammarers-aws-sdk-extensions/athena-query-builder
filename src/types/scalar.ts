@@ -5,4 +5,12 @@
  *
  * @module types
  */
-export type { SqlTypedLiteral, WhereScalar } from '../core/scalar';
+export type {
+  SqlArrayLiteral,
+  SqlCompositeLiteral,
+  SqlMapEntry,
+  SqlMapLiteral,
+  SqlRowLiteral,
+  SqlTypedLiteral,
+  WhereScalar,
+} from '../core/scalar';

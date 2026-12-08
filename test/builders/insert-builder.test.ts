@@ -21,6 +21,20 @@ VALUES ('ex-1')`);
 VALUES ('O''Brien')`);
   });
 
+  test('should insert ARRAY, MAP, and ROW literals', () => {
+    const sql = new AthenaQueryBuilder()
+      .into('example_table')
+      .values({
+        example_tags: { kind: 'array', values: ['a', 'b'] },
+        example_props: { kind: 'map', entries: [{ key: 'k', value: 1 }] },
+        example_person: { kind: 'row', values: ['ann', 3] },
+      })
+      .toSql();
+
+    expect(sql).toBe(`INSERT INTO example_table (example_tags, example_props, example_person)
+VALUES (ARRAY['a', 'b'], MAP(ARRAY['k'], ARRAY[1]), ROW('ann', 3))`);
+  });
+
   test('should render a DATE literal instead of a quoted string', () => {
     const sql = new AthenaQueryBuilder()
       .into('example_table')
@@ -123,6 +137,12 @@ VALUES ('ex-b')`);
         .values({ example_id: 'ex-1' })
         .toSql(),
     ).toThrow('Invalid SQL identifier');
+  });
+
+  test('should reject allRows on INSERT', () => {
+    expect(() => new AthenaQueryBuilder().into('example_table').allRows()).toThrow(
+      'not available for insert',
+    );
   });
 
   test('should reject WHERE groups on INSERT', () => {

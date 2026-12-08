@@ -1,11 +1,11 @@
 import { AthenaQueryBuilderValidateError } from '../../core/errors';
 import type { OrderDirection } from '../../types';
 
-/** SQL keywords for the two sort directions the builder accepts. */
-const ORDER_DIRECTION_SQL = {
-  asc: 'ASC',
-  desc: 'DESC',
-} as const;
+/** SQL keyword for ascending order. */
+const ASC_SQL = 'ASC' as const;
+
+/** SQL keyword for descending order. */
+const DESC_SQL = 'DESC' as const;
 
 /**
  * Checks that a sort direction is `asc` or `desc`.
@@ -34,5 +34,8 @@ export const assertOrderDirection = (direction: string): OrderDirection => {
  */
 export const orderDirectionSql = (direction: string): 'ASC' | 'DESC' => {
   const checked = assertOrderDirection(direction);
-  return ORDER_DIRECTION_SQL[checked];
+  if (checked === 'asc') {
+    return ASC_SQL;
+  }
+  return DESC_SQL;
 };

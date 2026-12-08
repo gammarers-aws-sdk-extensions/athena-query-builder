@@ -26,13 +26,21 @@ const ZONE_OFFSET_PATTERN = /^[+-](\d{2}):(\d{2})$/;
 const MAX_HOUR = 23;
 const MAX_MINUTE_OR_SECOND = 59;
 
-/** SQL keywords for {@link SqlTypedLiteral}. */
-const TYPED_LITERAL_SQL: Record<SqlTypedLiteral['kind'], string> = {
-  date: 'DATE',
-  time: 'TIME',
-  timestamp: 'TIMESTAMP',
-  decimal: 'DECIMAL',
-};
+/** `kind` values for {@link SqlTypedLiteral}. */
+const TYPED_LITERAL_KIND = Object.freeze({
+  DATE: 'date',
+  TIME: 'time',
+  TIMESTAMP: 'timestamp',
+  DECIMAL: 'decimal',
+} as const);
+
+/** SQL keyword for each {@link TYPED_LITERAL_KIND} value. */
+const TYPED_LITERAL_SQL = Object.freeze({
+  [TYPED_LITERAL_KIND.DATE]: 'DATE',
+  [TYPED_LITERAL_KIND.TIME]: 'TIME',
+  [TYPED_LITERAL_KIND.TIMESTAMP]: 'TIMESTAMP',
+  [TYPED_LITERAL_KIND.DECIMAL]: 'DECIMAL',
+} as const);
 
 /**
  * Renders a typed literal after checking that its text cannot change the SQL type.
@@ -52,7 +60,10 @@ export const formatTypedLiteral = (
 };
 
 const isTypedLiteralKind = (kind: string): kind is SqlTypedLiteral['kind'] =>
-  kind === 'date' || kind === 'time' || kind === 'timestamp' || kind === 'decimal';
+  kind === TYPED_LITERAL_KIND.DATE
+  || kind === TYPED_LITERAL_KIND.TIME
+  || kind === TYPED_LITERAL_KIND.TIMESTAMP
+  || kind === TYPED_LITERAL_KIND.DECIMAL;
 
 const assertTypedLiteral = (literal: SqlTypedLiteral): void => {
   if (typeof literal.value !== 'string') {
@@ -64,15 +75,15 @@ const assertTypedLiteral = (literal: SqlTypedLiteral): void => {
   if (!isTypedLiteralKind(kind)) {
     throw new AthenaQueryBuilderValidateError(`Invalid typed literal kind: ${kind}`);
   }
-  if (kind === 'date') {
+  if (kind === TYPED_LITERAL_KIND.DATE) {
     assertDate(literal.value);
     return;
   }
-  if (kind === 'time') {
+  if (kind === TYPED_LITERAL_KIND.TIME) {
     assertTime(literal.value);
     return;
   }
-  if (kind === 'timestamp') {
+  if (kind === TYPED_LITERAL_KIND.TIMESTAMP) {
     assertTimestamp(literal.value);
     return;
   }

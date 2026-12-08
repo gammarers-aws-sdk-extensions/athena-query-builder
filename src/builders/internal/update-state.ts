@@ -1,6 +1,6 @@
 import { assertIdentifier, formatScalar } from './instances';
 import { pushWhere } from './push-where';
-import { requiredCall } from './required-call';
+import { ALL_ROWS, assertWhereOrAllRows, requiredCall } from './required-call';
 import type { WhereClause } from './where-clause';
 import { AthenaQueryBuilderValidateError } from '../../core/errors';
 import type { UpdateAssignments, WhereScalar } from '../../types';
@@ -12,6 +12,8 @@ export interface UpdateBuilderState {
   readonly table?: string;
   readonly assignments?: UpdateAssignments;
   readonly whereClauses: readonly WhereClause[];
+  /** Set by `allRows()` so an update with no WHERE clause can be rendered. */
+  readonly allRows?: typeof ALL_ROWS;
 }
 
 /** Default empty `UPDATE` builder state. */
@@ -37,8 +39,8 @@ const formatAssignment = (column: string, value: WhereScalar): string => {
  *
  * @param state - UPDATE builder state.
  * @returns Complete UPDATE statement.
- * @throws {AthenaQueryBuilderValidateError} When `update()` or `set()` has not been called, or when a
- *   column name is not a valid identifier.
+ * @throws {AthenaQueryBuilderValidateError} When `update()` or `set()` has not been called, when a
+ *   column name is not a valid identifier, or when no WHERE clause and no `allRows()` opt-in are present.
  */
 export const renderUpdateSql = (state: UpdateBuilderState): string => {
   if (state.table === undefined) {
@@ -54,6 +56,8 @@ export const renderUpdateSql = (state: UpdateBuilderState): string => {
   if (columns.length === 0) {
     throw new AthenaQueryBuilderValidateError('set() requires at least one column assignment');
   }
+
+  assertWhereOrAllRows(state.whereClauses, state.allRows);
 
   const setList = columns
     .map((col) => formatAssignment(col, assignments[col]))

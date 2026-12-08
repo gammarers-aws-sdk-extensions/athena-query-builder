@@ -46,6 +46,20 @@ FROM example_table
 WHERE example_name = 'O''Brien'`);
   });
 
+  test('should compare columns with ARRAY, MAP, and ROW literals', () => {
+    const sql = new AthenaQueryBuilder()
+      .select(['example_id'])
+      .from('example_table')
+      .whereEq('example_tags', { kind: 'array', values: ['a', 'b'] })
+      .whereEq('example_props', { kind: 'map', entries: [{ key: 'k', value: 1 }] })
+      .whereEq('example_person', { kind: 'row', values: ['ann', 3] })
+      .toSql();
+
+    expect(sql).toBe(`SELECT example_id
+FROM example_table
+WHERE example_tags = ARRAY['a', 'b'] AND example_props = MAP(ARRAY['k'], ARRAY[1]) AND example_person = ROW('ann', 3)`);
+  });
+
   test('should support number and null in whereEq', () => {
     const sql = new AthenaQueryBuilder()
       .select(['example_id'])
@@ -226,6 +240,12 @@ FROM example_table
 LIMIT 5`);
     expect(base.toSql()).toBe(`SELECT example_id
 FROM example_table`);
+  });
+
+  test('should reject allRows on SELECT', () => {
+    expect(() => new AthenaQueryBuilder().select(['example_id']).allRows()).toThrow(
+      'not available for select',
+    );
   });
 
   test('should return the same SQL from build() and toSql()', () => {

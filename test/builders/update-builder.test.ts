@@ -1,14 +1,37 @@
 import { AthenaQueryBuilder } from '../../src';
 
 describe('AthenaQueryBuilder (UPDATE)', () => {
-  test('should generate minimal UPDATE with SET', () => {
+  test('should reject UPDATE without a WHERE clause', () => {
+    expect(() =>
+      new AthenaQueryBuilder()
+        .update('example_table')
+        .set({ example_value: 'hello' })
+        .toSql(),
+    ).toThrow('call allRows()');
+  });
+
+  test('should update every row when allRows is called', () => {
     const sql = new AthenaQueryBuilder()
       .update('example_table')
       .set({ example_value: 'hello' })
+      .allRows()
       .toSql();
 
     expect(sql).toBe(`UPDATE example_table
 SET example_value = 'hello'`);
+  });
+
+  test('should keep WHERE when allRows is also called', () => {
+    const sql = new AthenaQueryBuilder()
+      .update('example_table')
+      .set({ example_value: 'hello' })
+      .allRows()
+      .whereEq('example_id', 'ex-1')
+      .toSql();
+
+    expect(sql).toBe(`UPDATE example_table
+SET example_value = 'hello'
+WHERE example_id = 'ex-1'`);
   });
 
   test('should generate UPDATE with SET and whereEq', () => {
@@ -35,10 +58,23 @@ SET example_name = 'O''Brien'
 WHERE example_label = 'it''s'`);
   });
 
+  test('should assign an ARRAY literal in SET', () => {
+    const sql = new AthenaQueryBuilder()
+      .update('example_table')
+      .set({ example_tags: { kind: 'array', values: ['a', 'b'] } })
+      .whereEq('example_id', 'ex-1')
+      .toSql();
+
+    expect(sql).toBe(`UPDATE example_table
+SET example_tags = ARRAY['a', 'b']
+WHERE example_id = 'ex-1'`);
+  });
+
   test('should render a DATE literal in SET', () => {
     const sql = new AthenaQueryBuilder()
       .update('example_table')
       .set({ example_on: { kind: 'date', value: '2024-01-15' } })
+      .allRows()
       .toSql();
 
     expect(sql).toBe(`UPDATE example_table
@@ -139,21 +175,23 @@ WHERE example_id = 'ex-1'`);
       .set({ example_value: 'base' });
 
     const withWhere = base.whereEq('example_id', 'ex-a');
+    const withAllRows = base.allRows();
     const withOtherSet = base.set({ example_count: 2 });
 
     expect(withWhere.toSql()).toBe(`UPDATE example_table
 SET example_value = 'base'
 WHERE example_id = 'ex-a'`);
-    expect(withOtherSet.toSql()).toBe(`UPDATE example_table
-SET example_value = 'base', example_count = 2`);
-    expect(base.toSql()).toBe(`UPDATE example_table
+    expect(withAllRows.toSql()).toBe(`UPDATE example_table
 SET example_value = 'base'`);
+    expect(() => withOtherSet.toSql()).toThrow('call allRows()');
+    expect(() => base.toSql()).toThrow('call allRows()');
   });
 
   test('should return the same SQL from build() and toSql()', () => {
     const builder = new AthenaQueryBuilder()
       .update('example_table')
-      .set({ example_value: 'hello' });
+      .set({ example_value: 'hello' })
+      .allRows();
     expect(builder.build()).toBe(builder.toSql());
   });
 
@@ -204,6 +242,12 @@ SET example_value = 'base'`);
     );
     expect(() => updateBuilder.values({ example_id: 'ex-1' })).toThrow(
       'not available for update',
+    );
+  });
+
+  test('should reject allRows before update or delete', () => {
+    expect(() => new AthenaQueryBuilder().allRows()).toThrow(
+      'update() or delete() is required before allRows()',
     );
   });
 

@@ -28,6 +28,7 @@ import {
 } from './internal/insert-state';
 import { assertIdentifier } from './internal/instances';
 import { assertOrderDirection } from './internal/order-direction';
+import { ALL_ROWS } from './internal/required-call';
 import {
   EMPTY_SELECT_STATE,
   type SelectBuilderState,
@@ -96,7 +97,8 @@ const isWhereOnlyState = (state: BuilderState): boolean => {
  *
  * Supports `SELECT`, `INSERT`, `UPDATE`, and `DELETE` via one class. Each chain
  * method returns a new instance; mixing methods for different statement kinds
- * on the same builder throws.
+ * on the same builder throws. `UPDATE` and `DELETE` require a WHERE clause
+ * unless {@link allRows} is called.
  *
  * @example SELECT
  * ```ts
@@ -747,6 +749,33 @@ export class AthenaQueryBuilder {
   }
 
   /**
+   * Allows this `UPDATE` or `DELETE` to affect every row.
+   *
+   * Call it after `update()` or `delete()`. A WHERE clause on the same builder
+   * is still rendered. `SELECT` and `INSERT` reject this method.
+   *
+   * @returns A new builder instance.
+   * @throws {AthenaQueryBuilderValidateError} When `update()` or `delete()` has not been called,
+   *   or when the builder is configured for `SELECT` or `INSERT`.
+   */
+  public allRows(): AthenaQueryBuilder {
+    if (this.state.kind === undefined) {
+      throw new AthenaQueryBuilderValidateError(
+        'update() or delete() is required before allRows()',
+      );
+    }
+    this.assertKind(['update', 'delete'], 'allRows');
+    if (this.state.kind === 'update') {
+      return this.clone({
+        update: { ...this.state.update, allRows: ALL_ROWS },
+      });
+    }
+    return this.clone({
+      delete: { ...this.state.delete, allRows: ALL_ROWS },
+    });
+  }
+
+  /**
    * Sets the target table for DELETE.
    *
    * @param table - Table name validated as an identifier.
@@ -768,7 +797,8 @@ export class AthenaQueryBuilder {
    *
    * @returns Complete `SELECT`, `INSERT`, `UPDATE`, or `DELETE` statement.
    * @throws {AthenaQueryBuilderValidateError} When required chain methods were not called, when statement
-   *   kinds are mixed, or when identifiers are invalid.
+   *   kinds are mixed, when identifiers are invalid, or when `UPDATE` or `DELETE` has no WHERE clause
+   *   and {@link allRows} was not called.
    */
   public toSql(): string {
     if (this.state.kind === 'insert') {

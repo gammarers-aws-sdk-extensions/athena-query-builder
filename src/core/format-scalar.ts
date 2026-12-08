@@ -1,4 +1,5 @@
 import { AthenaQueryBuilderValidateError } from './errors';
+import { formatCompositeLiteral, isCompositeLiteral } from './format-composite-literal';
 import { formatTypedLiteral } from './format-typed-literal';
 import { QuoteString } from './quote-string';
 import type { WhereScalar } from './scalar';
@@ -41,10 +42,12 @@ export class FormatScalar {
    * - `number` → decimal literal
    * - `string` → single-quoted literal via {@link QuoteString}
    * - typed literal → `DATE` / `TIME` / `TIMESTAMP` / `DECIMAL` literal
+   * - composite literal → `ARRAY` / `MAP` / `ROW`
    *
    * @param value - Scalar to format.
    * @returns SQL literal text.
-   * @throws {AthenaQueryBuilderValidateError} When {@link value} is a non-finite number or an invalid typed literal.
+   * @throws {AthenaQueryBuilderValidateError} When {@link value} is a non-finite number, an invalid typed literal,
+   *   or an invalid array, map, or row literal.
    */
   public execute(value: WhereScalar): string {
     if (value === null) {
@@ -56,8 +59,11 @@ export class FormatScalar {
     if (typeof value === 'number') {
       return formatFiniteNumber(value);
     }
-    // A plain string stays VARCHAR. Typed objects keep DATE / TIME / TIMESTAMP / DECIMAL.
+    // A plain string stays VARCHAR. Objects are DATE / TIME / TIMESTAMP / DECIMAL or ARRAY / MAP / ROW.
     if (typeof value === 'object') {
+      if (isCompositeLiteral(value)) {
+        return formatCompositeLiteral(value, (element) => this.execute(element));
+      }
       return formatTypedLiteral(value, this.quoteString);
     }
     return this.quoteString.execute(value);

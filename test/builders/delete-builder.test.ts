@@ -1,8 +1,14 @@
 import { AthenaQueryBuilder } from '../../src';
 
 describe('AthenaQueryBuilder (DELETE)', () => {
-  test('should generate minimal DELETE FROM', () => {
-    const sql = new AthenaQueryBuilder().delete('example_table').toSql();
+  test('should reject DELETE without a WHERE clause', () => {
+    expect(() => new AthenaQueryBuilder().delete('example_table').toSql()).toThrow(
+      'call allRows()',
+    );
+  });
+
+  test('should delete every row when allRows is called', () => {
+    const sql = new AthenaQueryBuilder().delete('example_table').allRows().toSql();
 
     expect(sql).toBe('DELETE FROM example_table');
   });
@@ -105,12 +111,14 @@ WHERE example_key IN ('ex-1', 'ex-2') AND example_status = 'active'`);
 
     const withKey = base.whereEq('example_id', 'ex-a');
     const withOther = base.whereEq('example_id', 'ex-b');
+    const withAllRows = base.allRows();
 
     expect(withKey.toSql()).toBe(`DELETE FROM example_table
 WHERE example_id = 'ex-a'`);
     expect(withOther.toSql()).toBe(`DELETE FROM example_table
 WHERE example_id = 'ex-b'`);
-    expect(base.toSql()).toBe('DELETE FROM example_table');
+    expect(withAllRows.toSql()).toBe('DELETE FROM example_table');
+    expect(() => base.toSql()).toThrow('call allRows()');
   });
 
   test('should return the same SQL from build() and toSql()', () => {

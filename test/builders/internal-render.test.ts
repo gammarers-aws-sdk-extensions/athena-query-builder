@@ -24,6 +24,21 @@ describe('internal statement renderers', () => {
     );
   });
 
+  test('should reject an UPDATE that has assignments but no WHERE clause', () => {
+    expect(() => renderUpdateSql({
+      table: 'example_table',
+      assignments: { example_value: 'hello' },
+      whereClauses: [],
+    })).toThrow('call allRows()');
+  });
+
+  test('should reject a DELETE that names a table but has no WHERE clause', () => {
+    expect(() => renderDeleteSql({
+      table: 'example_table',
+      whereClauses: [],
+    })).toThrow('call allRows()');
+  });
+
   test('should reject UPDATE assignments that are present but empty', () => {
     expect(() => renderUpdateSql({
       table: 'example_table',

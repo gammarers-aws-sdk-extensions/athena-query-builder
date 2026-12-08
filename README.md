@@ -19,6 +19,7 @@ Fluent, immutable SQL builder for **AWS Athena** (Presto/Trino-style SQL). Build
 - **Single-table `INSERT`** — `into`, `values` (single or multiple rows)
 - **Single-table `UPDATE`** — `update`, `set`, and the same `WHERE` methods as `SELECT`
 - **Single-table `DELETE`** — `delete` and the same `WHERE` methods as `SELECT`
+- **Full-table guard** — `UPDATE` and `DELETE` require a WHERE clause unless `allRows()` is called
 - **Statement isolation** — Mixing methods for different statement kinds on the same builder throws
 - **Safe literals** — String values are escaped and embedded via `QuoteString` / `FormatScalar` (no bind parameters)
 - **`whereIn` empty array** — Renders `1=0` (always false) instead of invalid `IN ()`
@@ -241,6 +242,21 @@ SET example_status = 'archived', deleted_at = NULL
 WHERE example_key IN ('ex-1', 'ex-2')
 ```
 
+`UPDATE` and `DELETE` reject `toSql()` when no WHERE clause was added. Call `allRows()` to affect every row:
+
+```typescript
+const sql = new AthenaQueryBuilder()
+  .update('example_table')
+  .set({ example_status: 'archived' })
+  .allRows()
+  .toSql();
+```
+
+```sql
+UPDATE example_table
+SET example_status = 'archived'
+```
+
 ### DELETE
 
 ```typescript
@@ -376,8 +392,9 @@ new FormatScalar().execute({ kind: 'date', value: '2024-01-15' }); // "DATE '202
 | `update(table)` | Target table name (validated identifier). |
 | `set(assignments)` | `SET` column assignments (`UpdateAssignments`). Multiple calls merge; later values win for the same column. `null` → `column = NULL`. |
 | `whereEq` / `whereNe` / `whereLt` / `whereGt` / `whereLte` / `whereGte` / `whereBetween` / `whereLike` / `whereIn` / `whereNotIn` / `whereGroup` / `orWhereGroup` | Same as SELECT. |
+| `allRows()` | Opts in to an `UPDATE` with no WHERE clause. The statement updates every row. A WHERE clause on the same builder is still rendered. |
 
-`toSql()` for `UPDATE` requires both `update()` and `set()` to have been called. `WHERE` is optional.
+`toSql()` for `UPDATE` requires `update()`, `set()`, and a WHERE clause. `allRows()` allows an update of every row.
 
 #### DELETE
 
@@ -385,8 +402,9 @@ new FormatScalar().execute({ kind: 'date', value: '2024-01-15' }); // "DATE '202
 |--------|-------------|
 | `delete(table)` | Target table name (validated identifier). |
 | `whereEq` / `whereNe` / `whereLt` / `whereGt` / `whereLte` / `whereGte` / `whereBetween` / `whereLike` / `whereIn` / `whereNotIn` / `whereGroup` / `orWhereGroup` | Same as SELECT. |
+| `allRows()` | Opts in to a `DELETE` with no WHERE clause. The statement deletes every row. A WHERE clause on the same builder is still rendered. |
 
-`toSql()` for `DELETE` requires `delete()` to have been called. `WHERE` is optional.
+`toSql()` for `DELETE` requires `delete()` and a WHERE clause. `allRows()` allows a delete of every row.
 
 #### Shared
 
@@ -485,7 +503,7 @@ Check the subclass before the base class.
 
 | Error | When |
 |-------|------|
-| `AthenaQueryBuilderValidateError` | Invalid input: bad identifiers, missing required calls, mixed statement kinds, non-finite numbers, a sort direction other than `'asc'` or `'desc'`, `null` in comparisons or `BETWEEN`, a non-string `LIKE` pattern, an empty WHERE group, a WHERE group callback that does not return the builder, a WHERE group callback that calls a non-WHERE method, an invalid `DATE` / `TIME` / `TIMESTAMP` / `DECIMAL` literal, an invalid `ARRAY` / `MAP` / `ROW` literal, an unknown `DATE_TRUNC` unit, an invalid `CAST` type, an empty `CASE`, or a `CASE` inequality compared with `null`. |
+| `AthenaQueryBuilderValidateError` | Invalid input: bad identifiers, missing required calls, mixed statement kinds, non-finite numbers, a sort direction other than `'asc'` or `'desc'`, `null` in comparisons or `BETWEEN`, a non-string `LIKE` pattern, an empty WHERE group, a WHERE group callback that does not return the builder, a WHERE group callback that calls a non-WHERE method, an invalid `DATE` / `TIME` / `TIMESTAMP` / `DECIMAL` literal, an invalid `ARRAY` / `MAP` / `ROW` literal, an unknown `DATE_TRUNC` unit, an invalid `CAST` type, an empty `CASE`, a `CASE` inequality compared with `null`, or an `UPDATE` or `DELETE` that has no WHERE clause and did not call `allRows()`. |
 | `AthenaQueryBuilderError` | Abstract base. Every error from this package is an instance of this class. |
 
 ### Out of scope (current phase)

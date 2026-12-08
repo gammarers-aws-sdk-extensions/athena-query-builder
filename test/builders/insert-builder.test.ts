@@ -139,6 +139,12 @@ VALUES ('ex-b')`);
     ).toThrow('Invalid SQL identifier');
   });
 
+  test('should reject allRows on INSERT', () => {
+    expect(() => new AthenaQueryBuilder().into('example_table').allRows()).toThrow(
+      'not available for insert',
+    );
+  });
+
   test('should reject WHERE groups on INSERT', () => {
     const insertBuilder = new AthenaQueryBuilder()
       .into('example_table')

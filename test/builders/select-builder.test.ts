@@ -242,6 +242,12 @@ LIMIT 5`);
 FROM example_table`);
   });
 
+  test('should reject allRows on SELECT', () => {
+    expect(() => new AthenaQueryBuilder().select(['example_id']).allRows()).toThrow(
+      'not available for select',
+    );
+  });
+
   test('should return the same SQL from build() and toSql()', () => {
     const builder = new AthenaQueryBuilder()
       .select(['example_id'])

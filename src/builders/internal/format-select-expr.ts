@@ -13,9 +13,11 @@ import {
   type SelectExprArg,
 } from '../../types';
 
-/** Athena/Trino maximum decimal precision. */
-const DECIMAL_MIN_PRECISION = 1;
-const DECIMAL_MAX_PRECISION = 38;
+/** Inclusive precision accepted for `CAST(... AS decimal(precision, scale))`. */
+const DECIMAL_PRECISION_RANGE = Object.freeze({
+  min: 1,
+  max: 38,
+} as const);
 
 /** Allow-lists derived from the public type constants. */
 const DATE_TRUNC_UNIT_SET: ReadonlySet<string> = new Set(DATE_TRUNC_UNITS);
@@ -116,7 +118,9 @@ const formatDecimalCast = (type: CastDecimalType): string => {
 };
 
 const assertDecimalPrecision = (precision: number): void => {
-  if (Number.isInteger(precision) && precision >= DECIMAL_MIN_PRECISION && precision <= DECIMAL_MAX_PRECISION) {
+  if (Number.isInteger(precision)
+    && precision >= DECIMAL_PRECISION_RANGE.min
+    && precision <= DECIMAL_PRECISION_RANGE.max) {
     return;
   }
   throw new AthenaQueryBuilderValidateError(`Invalid DECIMAL precision: ${String(precision)}`);

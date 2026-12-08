@@ -41,10 +41,17 @@ export interface WhereClause {
   readonly node: WhereNode;
 }
 
-/** SQL keyword for {@link WhereJoin}. */
-const WHERE_JOIN_SQL: Record<WhereJoin, string> = {
-  and: 'AND',
-  or: 'OR',
+/** SQL keyword for an `AND` join. */
+const AND_SQL = 'AND' as const;
+
+/** SQL keyword for an `OR` join. */
+const OR_SQL = 'OR' as const;
+
+const whereJoinSql = (join: WhereJoin): 'AND' | 'OR' => {
+  if (join === 'and') {
+    return AND_SQL;
+  }
+  return OR_SQL;
 };
 
 /**
@@ -60,7 +67,7 @@ export const renderWhereBody = (clauses: readonly WhereClause[]): string =>
       if (index === 0) {
         return body;
       }
-      return `${WHERE_JOIN_SQL[clause.join]} ${body}`;
+      return `${whereJoinSql(clause.join)} ${body}`;
     })
     .join(' ');
 

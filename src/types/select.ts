@@ -6,7 +6,7 @@ import type { WhereScalar } from './scalar';
  * The list is the runtime allow-list. Callers outside TypeScript are rejected
  * when the unit is not one of these names.
  */
-export const DATE_TRUNC_UNITS = [
+export const DATE_TRUNC_UNITS = Object.freeze([
   'millisecond',
   'second',
   'minute',
@@ -16,7 +16,7 @@ export const DATE_TRUNC_UNITS = [
   'month',
   'quarter',
   'year',
-] as const;
+] as const);
 
 /** One `DATE_TRUNC` unit. */
 export type DateTruncUnit = typeof DATE_TRUNC_UNITS[number];
@@ -24,7 +24,7 @@ export type DateTruncUnit = typeof DATE_TRUNC_UNITS[number];
 /**
  * `CAST` target types that have no precision or scale.
  */
-export const CAST_SIMPLE_TYPES = [
+export const CAST_SIMPLE_TYPES = Object.freeze([
   'boolean',
   'tinyint',
   'smallint',
@@ -36,7 +36,7 @@ export const CAST_SIMPLE_TYPES = [
   'date',
   'time',
   'timestamp',
-] as const;
+] as const);
 
 /** A `CAST` target written as a bare type name. */
 export type CastSimpleType = typeof CAST_SIMPLE_TYPES[number];

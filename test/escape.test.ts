@@ -3,7 +3,9 @@ import {
   AthenaQueryBuilderValidateError,
   FormatScalar,
   QuoteString,
+  type SqlRowLiteral,
   type SqlTypedLiteral,
+  type WhereScalar,
 } from '../src';
 
 describe('QuoteString', () => {
@@ -108,5 +110,64 @@ describe('FormatScalar', () => {
     [{ kind: 'decimal' as const, value: '+1' }, 'Invalid DECIMAL literal'],
   ])('should reject invalid typed literal %j', (literal, message) => {
     expect(() => formatScalar.execute(literal)).toThrow(message);
+  });
+
+  test.each([
+    [{ kind: 'array' as const, values: [1, 'a', null] }, "ARRAY[1, 'a', NULL]"],
+    [{ kind: 'array' as const, values: [] }, 'ARRAY[]'],
+    [{ kind: 'array' as const, values: ["O'Brien"] }, "ARRAY['O''Brien']"],
+    [{ kind: 'array' as const, values: [true, false] }, 'ARRAY[TRUE, FALSE]'],
+    [
+      { kind: 'array' as const, values: [{ kind: 'date' as const, value: '2024-01-15' }] },
+      "ARRAY[DATE '2024-01-15']",
+    ],
+    [
+      { kind: 'array' as const, values: [{ kind: 'row' as const, values: ['ann', 3] }] },
+      "ARRAY[ROW('ann', 3)]",
+    ],
+    [
+      { kind: 'map' as const, entries: [{ key: 'k', value: 1 }, { key: 'n', value: null }] },
+      "MAP(ARRAY['k', 'n'], ARRAY[1, NULL])",
+    ],
+    [{ kind: 'map' as const, entries: [] }, 'MAP()'],
+    [
+      {
+        kind: 'map' as const,
+        entries: [{ key: 'tag', value: { kind: 'array' as const, values: ['a', 'b'] } }],
+      },
+      "MAP(ARRAY['tag'], ARRAY[ARRAY['a', 'b']])",
+    ],
+    [{ kind: 'row' as const, values: [1, 'a', null] }, "ROW(1, 'a', NULL)"],
+  ])('should format composite literal %j', (literal, sql) => {
+    expect(formatScalar.execute(literal)).toBe(sql);
+  });
+
+  test('should reject composite literals with the wrong shape', () => {
+    // The public types forbid these shapes. They are passed to lock runtime rejection.
+    const badArray = { kind: 'array', values: 'nope' } as unknown as WhereScalar;
+    const badMap = { kind: 'map', entries: 'nope' } as unknown as WhereScalar;
+    const badEntry = { kind: 'map', entries: [null] } as unknown as WhereScalar;
+    const missingKey = { kind: 'map', entries: [{ value: 1 }] } as unknown as WhereScalar;
+    const missingValue = { kind: 'map', entries: [{ key: 'k' }] } as unknown as WhereScalar;
+    const undefinedKey = { kind: 'map', entries: [{ key: undefined, value: 1 }] } as unknown as WhereScalar;
+    const undefinedValue = { kind: 'map', entries: [{ key: 'k', value: undefined }] } as unknown as WhereScalar;
+    const arrayEntry = { kind: 'map', entries: [['k', 1]] } as unknown as WhereScalar;
+    const stringEntry = { kind: 'map', entries: ['k'] } as unknown as WhereScalar;
+    const badRow = { kind: 'row', values: 'nope' } as unknown as WhereScalar;
+    const emptyRow: SqlRowLiteral = { kind: 'row', values: [] };
+
+    expect(() => formatScalar.execute(badArray)).toThrow('Array literal values must be an array');
+    expect(() => formatScalar.execute(badMap)).toThrow('Map literal entries must be an array');
+    expect(() => formatScalar.execute(badEntry)).toThrow('Map literal entry must include key and value');
+    expect(() => formatScalar.execute(missingKey)).toThrow('Map literal entry must include key and value');
+    expect(() => formatScalar.execute(missingValue)).toThrow('Map literal entry must include key and value');
+    expect(() => formatScalar.execute(undefinedKey)).toThrow('Map literal entry must include key and value');
+    expect(() => formatScalar.execute(undefinedValue)).toThrow('Map literal entry must include key and value');
+    expect(() => formatScalar.execute(arrayEntry)).toThrow('Map literal entry must include key and value');
+    expect(() => formatScalar.execute(stringEntry)).toThrow('Map literal entry must include key and value');
+    expect(() => formatScalar.execute(badRow)).toThrow('Row literal values must be an array');
+    expect(() => formatScalar.execute(emptyRow)).toThrow(
+      'Row literal values must contain at least one element',
+    );
   });
 });

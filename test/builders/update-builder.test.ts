@@ -35,6 +35,18 @@ SET example_name = 'O''Brien'
 WHERE example_label = 'it''s'`);
   });
 
+  test('should assign an ARRAY literal in SET', () => {
+    const sql = new AthenaQueryBuilder()
+      .update('example_table')
+      .set({ example_tags: { kind: 'array', values: ['a', 'b'] } })
+      .whereEq('example_id', 'ex-1')
+      .toSql();
+
+    expect(sql).toBe(`UPDATE example_table
+SET example_tags = ARRAY['a', 'b']
+WHERE example_id = 'ex-1'`);
+  });
+
   test('should render a DATE literal in SET', () => {
     const sql = new AthenaQueryBuilder()
       .update('example_table')

@@ -22,5 +22,13 @@ export type {
   SelectExpr,
   SelectExprArg,
 } from './select';
-export type { SqlTypedLiteral, WhereScalar } from './scalar';
+export type {
+  SqlArrayLiteral,
+  SqlCompositeLiteral,
+  SqlMapEntry,
+  SqlMapLiteral,
+  SqlRowLiteral,
+  SqlTypedLiteral,
+  WhereScalar,
+} from './scalar';
 export type { UpdateAssignments } from './update';

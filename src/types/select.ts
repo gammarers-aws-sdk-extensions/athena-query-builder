@@ -85,7 +85,7 @@ export type CaseWhen = {
   readonly column: string;
   /** Comparison operator. */
   readonly op: CaseCompareOp;
-  /** Right-hand scalar, including typed date, time, and decimal literals. */
+  /** Right-hand scalar, including typed and composite literals. */
   readonly value: WhereScalar;
   /** Result when the comparison matches. */
   readonly then: CaseThen;

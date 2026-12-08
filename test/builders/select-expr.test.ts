@@ -96,6 +96,26 @@ FROM example_table`);
     expect(sql).toBe(`${selectList}\nFROM example_table`);
   });
 
+  test('should render an ARRAY literal from CASE THEN', () => {
+    const sql = new AthenaQueryBuilder()
+      .select([{
+        expr: {
+          kind: 'case',
+          when: [{
+            column: 'example_status',
+            op: '=',
+            value: 'open',
+            then: { kind: 'array', values: ['a'] },
+          }],
+        },
+      }])
+      .from('example_table')
+      .toSql();
+
+    expect(sql).toBe(`SELECT CASE WHEN example_status = 'open' THEN ARRAY['a'] END
+FROM example_table`);
+  });
+
   test('should keep a plain date string as VARCHAR and render a DATE literal', () => {
     const sql = new AthenaQueryBuilder()
       .select(['example_id'])
